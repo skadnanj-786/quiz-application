@@ -1,6 +1,7 @@
 # Quiz Application (Web)
 
 A browser-based quiz application built with HTML, CSS and JavaScript as an IT mini project.
+website link - https://skadnanj-786.github.io/quiz-application/
 
 ## Main Functionalities
 - Displays multiple-choice questions one at a time with a progress bar
