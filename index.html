@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Application</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --text: #1d2433; --muted: #5d6779;
+    --primary: #4f46e5; --primary-dark: #4338ca; --border: #d9deea;
+    --good: #16a34a; --good-bg: #dcfce7; --bad: #dc2626; --bad-bg: #fee2e2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151d; --card: #1b2030; --text: #e8ebf3; --muted: #9aa3b5;
+      --primary: #818cf8; --primary-dark: #6366f1; --border: #2e364a;
+      --good: #4ade80; --good-bg: #14351f; --bad: #f87171; --bad-bg: #3b1818;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px;
+  }
+  .card {
+    background: var(--card); width: 100%; max-width: 620px; border-radius: 16px;
+    padding: 28px; border: 1px solid var(--border); box-shadow: 0 6px 24px rgba(0,0,0,.08);
+  }
+  h1 { margin: 0 0 6px; font-size: 1.7rem; }
+  h2 { margin: 0 0 18px; font-size: 1.25rem; line-height: 1.4; }
+  p.sub { color: var(--muted); margin: 0 0 22px; }
+  .hidden { display: none; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text);
+  }
+  .primary {
+    background: var(--primary); color: #fff; border: none; padding: 12px 24px; font-weight: 600;
+  }
+  .primary:hover { background: var(--primary-dark); }
+  .primary:disabled { opacity: .45; cursor: not-allowed; }
+  .meta { display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; margin-bottom: 8px; }
+  .bar { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 22px; }
+  .bar > div { height: 100%; width: 0; background: var(--primary); transition: width .3s; }
+  .option {
+    display: flex; gap: 12px; align-items: center; width: 100%; text-align: left;
+    padding: 13px 16px; margin-bottom: 10px; font-size: 1rem;
+  }
+  .option:hover:not(:disabled) { border-color: var(--primary); }
+  .option .letter {
+    flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border);
+    display: grid; place-items: center; font-weight: 600; font-size: .85rem;
+  }
+  .option.correct { background: var(--good-bg); border-color: var(--good); }
+  .option.wrong { background: var(--bad-bg); border-color: var(--bad); }
+  .feedback { min-height: 24px; font-weight: 600; margin: 6px 0 14px; }
+  .feedback.good { color: var(--good); } .feedback.bad { color: var(--bad); }
+  .score-box { text-align: center; margin: 10px 0 22px; }
+  .score-big { font-size: 3rem; font-weight: 800; color: var(--primary); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .stat { border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+  .stat b { display: block; font-size: 1.3rem; }
+  .stat span { color: var(--muted); font-size: .85rem; }
+  .remark { text-align: center; font-weight: 600; margin-bottom: 20px; }
+  .review h3 { margin: 18px 0 10px; font-size: 1.05rem; }
+  .review-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; font-size: .95rem; }
+  .review-item .you { color: var(--bad); } .review-item .right { color: var(--good); }
+  .row { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- Start screen -->
+  <section id="start">
+    <h1>Quiz Application</h1>
+    <p class="sub">Test your knowledge with 10 multiple-choice questions. Pick an answer, see instantly if it’s right, and get your final score at the end.</p>
+    <button class="primary" id="startBtn">Start Quiz</button>
+  </section>
+
+  <!-- Question screen -->
+  <section id="quiz" class="hidden">
+    <div class="meta"><span id="qCount"></span><span id="liveScore"></span></div>
+    <div class="bar"><div id="progress"></div></div>
+    <h2 id="qText"></h2>
+    <div id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="row">
+      <span></span>
+      <button class="primary" id="nextBtn" disabled>Next</button>
+    </div>
+  </section>
+
+  <!-- Result screen -->
+  <section id="result" class="hidden">
+    <h1>Final Results</h1>
+    <div class="score-box">
+      <div class="score-big" id="scoreText"></div>
+      <div id="percentText" class="sub"></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="totalNum"></b><span>Questions</span></div>
+      <div class="stat"><b id="correctNum"></b><span>Correct</span></div>
+      <div class="stat"><b id="wrongNum"></b><span>Wrong</span></div>
+    </div>
+    <div class="remark" id="remark"></div>
+    <div class="review" id="review"></div>
+    <button class="primary" id="restartBtn">Play Again</button>
+  </section>
+
+</div>
+
+<script>
+  // ---- Question bank (edit or add your own) ----
+  const questions = [
+    { q: "Which language is used to structure a web page?", options: ["CSS", "HTML", "Python", "SQL"], answer: 1 },
+    { q: "What does CPU stand for?", options: ["Central Processing Unit", "Central Program Unit", "Computer Processing Utility", "Control Processing Unit"], answer: 0 },
+    { q: "Which data structure works on the LIFO principle?", options: ["Queue", "Array", "Stack", "Tree"], answer: 2 },
+    { q: "Which of these is an operating system?", options: ["Chrome", "Linux", "Python", "Excel"], answer: 1 },
+    { q: "What is the binary representation of the decimal number 5?", options: ["110", "101", "011", "111"], answer: 1 },
+    { q: "Which language is used to style web pages?", options: ["HTML", "Java", "CSS", "C"], answer: 2 },
+    { q: "What does RAM stand for?", options: ["Read Access Memory", "Random Access Memory", "Run All Memory", "Rapid Action Memory"], answer: 1 },
+    { q: "Which keyword defines a function in Python?", options: ["function", "fun", "define", "def"], answer: 3 },
+    { q: "Which protocol is used to load secure websites?", options: ["HTTP", "FTP", "HTTPS", "SMTP"], answer: 2 },
+    { q: "Which of these is a relational database?", options: ["MySQL", "Photoshop", "VLC", "Notepad"], answer: 0 }
+  ];
+
+  const LETTERS = ["A", "B", "C", "D"];
+  let current = 0, score = 0, answered = false, userAnswers = [];
+
+  const $ = id => document.getElementById(id);
+  const show = name => {
+    ["start", "quiz", "result"].forEach(s => $(s).classList.toggle("hidden", s !== name));
+  };
+
+  function startQuiz() {
+    current = 0; score = 0; userAnswers = [];
+    show("quiz");
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    answered = false;
+    const item = questions[current];
+    $("qCount").textContent = "Question " + (current + 1) + " of " + questions.length;
+    $("liveScore").textContent = "Score: " + score;
+    $("progress").style.width = (current / questions.length * 100) + "%";
+    $("qText").textContent = item.q;
+    $("feedback").textContent = "";
+    $("feedback").className = "feedback";
+    $("nextBtn").disabled = true;
+    $("nextBtn").textContent = current === questions.length - 1 ? "Show Results" : "Next";
+
+    const box = $("options");
+    box.innerHTML = "";
+    item.options.forEach((text, i) => {
+      const btn = document.createElement("button");
+      btn.className = "option";
+      const letter = document.createElement("span");
+      letter.className = "letter";
+      letter.textContent = LETTERS[i];
+      const label = document.createElement("span");
+      label.textContent = text;
+      btn.append(letter, label);
+      btn.addEventListener("click", () => selectAnswer(i));
+      box.appendChild(btn);
+    });
+  }
+
+  function selectAnswer(choice) {
+    if (answered) return;
+    answered = true;
+    const item = questions[current];
+    userAnswers.push(choice);
+
+    const buttons = $("options").children;
+    for (let i = 0; i < buttons.length; i++) buttons[i].disabled = true;
+    buttons[item.answer].classList.add("correct");
+
+    if (choice === item.answer) {
+      score++;
+      $("feedback").textContent = "Correct!";
+      $("feedback").className = "feedback good";
+    } else {
+      buttons[choice].classList.add("wrong");
+      $("feedback").textContent = "Wrong! The correct answer is " + LETTERS[item.answer] + ".";
+      $("feedback").className = "feedback bad";
+    }
+    $("liveScore").textContent = "Score: " + score;
+    $("nextBtn").disabled = false;
+  }
+
+  function next() {
+    current++;
+    if (current < questions.length) loadQuestion();
+    else showResults();
+  }
+
+  function remarkFor(p) {
+    if (p >= 90) return "Excellent! Outstanding performance.";
+    if (p >= 70) return "Very good! Keep it up.";
+    if (p >= 50) return "Good effort. A little more practice will help.";
+    return "Needs improvement. Don’t give up, try again!";
+  }
+
+  function showResults() {
+    const total = questions.length;
+    const percent = score * 100 / total;
+    show("result");
+    $("scoreText").textContent = score + " / " + total;
+    $("percentText").textContent = percent.toFixed(1) + "%";
+    $("totalNum").textContent = total;
+    $("correctNum").textContent = score;
+    $("wrongNum").textContent = total - score;
+    $("remark").textContent = remarkFor(percent);
+
+    const review = $("review");
+    review.innerHTML = "";
+    const wrong = questions.map((q, i) => ({ q, i })).filter(o => userAnswers[o.i] !== o.q.answer);
+    if (wrong.length) {
+      const h = document.createElement("h3");
+      h.textContent = "Review of wrong answers";
+      review.appendChild(h);
+      wrong.forEach(({ q, i }) => {
+        const d = document.createElement("div");
+        d.className = "review-item";
+        const t = document.createElement("div");
+        t.textContent = "Q" + (i + 1) + ". " + q.q;
+        const you = document.createElement("div");
+        you.className = "you";
+        you.textContent = "Your answer: " + LETTERS[userAnswers[i]] + ") " + q.options[userAnswers[i]];
+        const right = document.createElement("div");
+        right.className = "right";
+        right.textContent = "Correct answer: " + LETTERS[q.answer] + ") " + q.options[q.answer];
+        d.append(t, you, right);
+        review.appendChild(d);
+      });
+    }
+  }
+
+  $("startBtn").addEventListener("click", startQuiz);
+  $("nextBtn").addEventListener("click", next);
+  $("restartBtn").addEventListener("click", startQuiz);
+</script>
+</body>
+</html>
